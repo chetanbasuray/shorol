@@ -257,6 +257,7 @@ export class Builder<Groups extends string = never> {
       `(${child.toString()})`,
       `a group containing (${joinExplanations(child.descriptions)})`
     );
+    this.mergeFlags(child.storedFlags);
     return this as unknown as Builder<Groups | G>;
   }
 
@@ -271,6 +272,7 @@ export class Builder<Groups extends string = never> {
       `(?<${name}>${child.toString()})`,
       `a named group "${name}" containing (${joinExplanations(child.descriptions)})`
     );
+    this.mergeFlags(child.storedFlags);
     return this as unknown as Builder<Groups | Name | G>;
   }
 
@@ -281,6 +283,7 @@ export class Builder<Groups extends string = never> {
       `(?:${child.toString()})`,
       `the sequence (${joinExplanations(child.descriptions)})`
     );
+    this.mergeFlags(child.storedFlags);
     return this as unknown as Builder<Groups | G>;
   }
 
@@ -291,6 +294,7 @@ export class Builder<Groups extends string = never> {
       `(?=${child.toString()})`,
       `followed by (${joinExplanations(child.descriptions)})`
     );
+    this.mergeFlags(child.storedFlags);
     return this as unknown as Builder<Groups | G>;
   }
 
@@ -301,6 +305,7 @@ export class Builder<Groups extends string = never> {
       `(?!${child.toString()})`,
       `not followed by (${joinExplanations(child.descriptions)})`
     );
+    this.mergeFlags(child.storedFlags);
     return this as unknown as Builder<Groups | G>;
   }
 
@@ -311,6 +316,7 @@ export class Builder<Groups extends string = never> {
       `(?<=${child.toString()})`,
       `preceded by (${joinExplanations(child.descriptions)})`
     );
+    this.mergeFlags(child.storedFlags);
     return this as unknown as Builder<Groups | G>;
   }
 
@@ -321,6 +327,7 @@ export class Builder<Groups extends string = never> {
       `(?<!${child.toString()})`,
       `not preceded by (${joinExplanations(child.descriptions)})`
     );
+    this.mergeFlags(child.storedFlags);
     return this as unknown as Builder<Groups | G>;
   }
 
@@ -345,6 +352,7 @@ export class Builder<Groups extends string = never> {
     this.descriptions[index] =
       `(${leftDescription} or ${joinExplanations(right.descriptions)})`;
     this.lastTokenQuantified = false;
+    this.mergeFlags(right.storedFlags);
     return this as unknown as Builder<Groups | G>;
   }
 
@@ -407,6 +415,9 @@ export class Builder<Groups extends string = never> {
       .map((b) => joinExplanations(b.descriptions))
       .join(", ");
     this.addToken(`(?:${pattern})`, `one of: ${description}`);
+    for (const child of built) {
+      this.mergeFlags(child.storedFlags);
+    }
     return this as unknown as Builder<Groups | G>;
   }
 
@@ -518,6 +529,16 @@ export class Builder<Groups extends string = never> {
     }
     if (!this.storedFlags.includes(flag)) {
       this.storedFlags += flag;
+    }
+    return this;
+  }
+
+  private mergeFlags(flags: string | undefined): this {
+    if (!flags) {
+      return this;
+    }
+    for (const flag of flags) {
+      this.appendFlag(flag);
     }
     return this;
   }
