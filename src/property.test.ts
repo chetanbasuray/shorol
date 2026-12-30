@@ -66,3 +66,30 @@ describe("property: matches is consistent with RegExp.test", () => {
     );
   });
 });
+
+describe("property: backreference(name) validates syntax and declared groups", () => {
+  it("always rejects undeclared group names and compiles valid declared ones", () => {
+    fc.assert(
+      fc.property(fc.string(), (candidate) => {
+        expect(() => regex().backreference(candidate)).toThrow();
+
+        if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(candidate)) {
+          const chain = regex()
+            .start()
+            .namedGroup(candidate, (b) => b.word().oneOrMore())
+            .literal("-")
+            .backreference(candidate)
+            .end();
+          expect(() => chain.toRegExp()).not.toThrow();
+          expect(chain.matches("abc-abc")).toBe(true);
+          expect(chain.matches("abc-xyz")).toBe(false);
+        } else {
+          const withOther = regex().namedGroup("known", (b) => b.digit());
+          expect(() => withOther.backreference(candidate)).toThrow(
+            "Invalid group name"
+          );
+        }
+      })
+    );
+  });
+});

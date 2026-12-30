@@ -80,6 +80,50 @@ describe("unicodeProperty auto-enables the u flag", () => {
     expect(re.flags).toContain("u");
     expect(re.source).toBe("\\p{Script=Greek}");
   });
+
+  it("keeps u when unicodeProperty runs inside a group", () => {
+    const grouped = regex().group((b) => b.unicodeProperty("L"));
+    expect(grouped.toRegExp().flags).toBe("u");
+    expect(grouped.matches("x")).toBe(true);
+    expect(grouped.matches("5")).toBe(false);
+
+    const nested = regex().group((b) => b.group((g) => g.unicodeProperty("L")));
+    expect(nested.toRegExp().flags).toBe("u");
+  });
+
+  it("keeps child flags through every composing method", () => {
+    const grouped = [
+      regex().namedGroup("letter", (b) => b.unicodeProperty("L")),
+      regex().nonCapture((b) => b.unicodeProperty("L")),
+      regex().lookahead((b) => b.unicodeProperty("L")).literal("x"),
+      regex().negativeLookahead((b) => b.unicodeProperty("L")).literal("5"),
+      regex().lookbehind((b) => b.unicodeProperty("L")).literal("x"),
+      regex().negativeLookbehind((b) => b.unicodeProperty("L")).literal("5"),
+      regex().literal("x").or((b) => b.unicodeProperty("L")),
+      regex().oneOf(
+        (b) => b.unicodeProperty("L"),
+        (b) => b.digit()
+      ),
+    ];
+    for (const builder of grouped) {
+      expect(builder.toRegExp().flags).toBe("u");
+    }
+  });
+
+  it("merges all child flags without duplicates", () => {
+    const merged = regex()
+      .literal("a")
+      .ignoreCase()
+      .group((b) => b.literal("b").flags("im"));
+    expect(merged.toRegExp().flags).toBe("im");
+    expect(merged.matches("AB")).toBe(true);
+
+    const alternatives = regex().oneOf(
+      (b) => b.literal("a").flags("i"),
+      (b) => b.literal("b").unicode().dotAll()
+    );
+    expect(alternatives.toRegExp().flags).toBe("isu");
+  });
 });
 
 // Compile-time only: never executed, but type-checked by `tsc --noEmit`.

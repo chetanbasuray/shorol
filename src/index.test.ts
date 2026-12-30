@@ -358,10 +358,132 @@ describe("shorol regex builder", () => {
     expect(() => regex().backreference(1.5)).toThrow("positive integer");
   });
 
-  it("backreference() by name adds \\k<name>", () => {
-    expect(regex().backreference("name").toString()).toBe("\\k<name>");
-    expect(regex().backreference("group_1").toString()).toBe("\\k<group_1>");
-    expect(() => regex().backreference("")).toThrow("non-empty name");
+  it("backreference() by name adds \\k<name> for declared groups", () => {
+    const byName = regex()
+      .namedGroup("name", (b) => b.word().oneOrMore())
+      .literal("=")
+      .backreference("name");
+    expect(byName.toString()).toBe("(?<name>\\w+)=\\k<name>");
+    expect(byName.matches("foo=foo")).toBe(true);
+    expect(byName.matches("foo=bar")).toBe(false);
+
+    const byUnderscoreName = regex()
+      .namedGroup("group_1", (b) => b.digit().oneOrMore())
+      .literal("-")
+      .backreference("group_1");
+    expect(byUnderscoreName.toString()).toBe("(?<group_1>\\d+)-\\k<group_1>");
+    expect(byUnderscoreName.matches("42-42")).toBe(true);
+  });
+
+  it("backreference() rejects invalid or undeclared group names", () => {
+    expect(() => regex().backreference("")).toThrow("Invalid group name");
+    expect(() => regex().backreference("1bad")).toThrow("Invalid group name");
+    expect(() => regex().backreference("a>b")).toThrow("Invalid group name");
+    expect(() => regex().backreference("foo-bar")).toThrow(
+      "Invalid group name"
+    );
+
+    // Regression for #204: unknown group name must throw instead of emitting
+    // an identity escape that matches literal "k<foo>".
+    expect(() => regex().backreference("foo")).toThrow(
+      'backreference("foo") refers to an unknown named group'
+    );
+    expect(() =>
+      regex()
+        .namedGroup("known", (b) => b.digit())
+        .backreference("unknown")
+    ).toThrow('backreference("unknown") refers to an unknown named group');
+  });
+
+  it("backreference() resolves named groups across nested, alternated, and cloned builders", () => {
+    expect(
+      regex()
+        .group((b) => b.namedGroup("g", (x) => x.word().oneOrMore()))
+        .literal("-")
+        .backreference("g")
+        .matches("hi-hi")
+    ).toBe(true);
+
+    expect(
+      regex()
+        .nonCapture((b) => b.namedGroup("nc", (x) => x.digit().oneOrMore()))
+        .literal(":")
+        .backreference("nc")
+        .matches("99:99")
+    ).toBe(true);
+
+    expect(
+      regex()
+        .lookahead((b) => b.namedGroup("la", (x) => x.letter().oneOrMore()))
+        .backreference("la")
+        .matches("abc")
+    ).toBe(true);
+
+    expect(
+      regex()
+        .literal("x")
+        .or((b) => b.namedGroup("alt", (x) => x.digit()))
+        .literal("-")
+        .backreference("alt")
+        .matches("7-7")
+    ).toBe(true);
+
+    const eitherRepeated = regex()
+      .start()
+      .oneOf(
+        (b) =>
+          b.namedGroup("left", (x) => x.digit()) as ReturnType<
+            typeof b.namedGroup<"left" | "right">
+          >,
+        (b) =>
+          b.namedGroup("right", (x) => x.letter()) as ReturnType<
+            typeof b.namedGroup<"left" | "right">
+          >
+      )
+      .backreference("left")
+      .backreference("right")
+      .end();
+    expect(eitherRepeated.matches("55")).toBe(true);
+    expect(eitherRepeated.matches("aa")).toBe(true);
+    expect(eitherRepeated.matches("5a")).toBe(false);
+
+    // Nested child callback referencing an outer named group
+    expect(
+      regex()
+        .namedGroup("q", (b) => b.anyOf("\"'"))
+        .nonCapture((b) => b.word().oneOrMore().backreference("q"))
+        .matches('"hello"')
+    ).toBe(true);
+
+    // Cloned builder retains declared groups without leaking back to base
+    const base = regex().start();
+    const withGroup = base
+      .clone()
+      .namedGroup("tag", (b) => b.word().oneOrMore());
+    expect(
+      withGroup.clone().literal(":").backreference("tag").end().matches("a:a")
+    ).toBe(true);
+    expect(() => base.clone().backreference("tag")).toThrow(
+      'backreference("tag") refers to an unknown named group'
+    );
+  });
+
+  it("backreference() accepts named groups declared through raw()", () => {
+    expect(regex().raw("(?<x>a)").backreference("x").matches("aa")).toBe(true);
+    expect(regex().raw("(?<$é>a)").backreference("$é").matches("aa")).toBe(true);
+    expect(
+      regex()
+        .group((b) => b.raw("(?<x>a)(?<y>b)"))
+        .backreference("y")
+        .matches("abb")
+    ).toBe(true);
+
+    // Lookbehinds, escaped parentheses and character classes declare nothing.
+    for (const source of ["(?<=x>)a", "(?<!x>)a", "\\(?<x>", "[(?<x>]"]) {
+      expect(() => regex().raw(source).backreference("x")).toThrow(
+        'backreference("x") refers to an unknown named group'
+      );
+    }
   });
 
   it("unicodeProperty() adds \\p{Name}", () => {
@@ -533,8 +655,13 @@ describe("explain()", () => {
     expect(regex().backreference(1).explain()).toBe(
       "A backreference to group 1."
     );
-    expect(regex().backreference("val").explain()).toBe(
-      'A backreference to the named group "val".'
+    expect(
+      regex()
+        .namedGroup("val", (b) => b.digit())
+        .backreference("val")
+        .explain()
+    ).toBe(
+      'A named group "val" containing (a digit), then a backreference to the named group "val".'
     );
   });
 });
