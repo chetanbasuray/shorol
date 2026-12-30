@@ -78,30 +78,29 @@
     "release": "semantic-release"
   },
   "overrides": {
-    "esbuild": "^0.28.1"
+    "esbuild": "^0.28.1",
+    "@semantic-release/npm": "npm:@semantic-release/error@^4.0.0"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.2.0",
     "@eslint/js": "^10.0.1",
-    "@semantic-release/commit-analyzer": "^13.0.1",
-    "@semantic-release/exec": "^7.1.0",
-    "@semantic-release/git": "^11.0.1",
-    "@semantic-release/github": "^12.0.11",
-    "@semantic-release/npm": "^13.2.0",
-    "@semantic-release/release-notes-generator": "^14.1.1",
+    "@semantic-release/commit-analyzer": "^14.0.0",
+    "@semantic-release/exec": "^8.0.1",
+    "@semantic-release/github": "^13.0.2",
+    "@semantic-release/release-notes-generator": "^15.0.1",
     "@types/node": "^26.6.11",
     "@typescript-eslint/eslint-plugin": "^8.74.0",
     "@typescript-eslint/parser": "^8.0.0",
     "@vitest/coverage-v8": "^5.1.2",
-    "conventional-changelog-conventionalcommits": "^9.3.1",
+    "conventional-changelog-conventionalcommits": "^10.4.3",
     "doc-sync-check": "^1.9.0",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "fast-check": "^4.11.0",
     "husky": "^9.0.11",
     "prettier": "^3.10.2",
-    "semantic-release": "^25.0.9",
+    "semantic-release": "^26.0.3",
     "tsup": "^9.0.0",
     "typescript": "^6.0.3",
     "vitest": "^5.0.1"
