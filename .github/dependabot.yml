@@ -11,6 +11,13 @@ updates:
       semver-major-days: 14
       semver-minor-days: 7
       semver-patch-days: 3
+    ignore:
+      # typescript-eslint only supports TypeScript below 6.1. Remove once it supports 7.
+      - dependency-name: "typescript"
+        versions: [">=7.0.0"]
+      # fast-check 5 needs Node 22.12+. Remove once Node 20 support is dropped.
+      - dependency-name: "fast-check"
+        versions: [">=5.0.0"]
     groups:
       minor-and-patch:
         patterns:
